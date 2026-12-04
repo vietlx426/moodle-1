@@ -30,6 +30,7 @@ require_once(__DIR__ . '/fixtures/mock_search_area.php');
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversMethod(\core_search\manager::class, 'index')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\core_search\manager::class, 'get_result_text_length')]
 final class manager_test extends \advanced_testcase {
 
     /**
@@ -1412,6 +1413,29 @@ final class manager_test extends \advanced_testcase {
         $this->assertEquals(1, \core_search\manager::should_hide_all_results_category());
         set_config('searchhideallcategory', 0);
         $this->assertEquals(0, \core_search\manager::should_hide_all_results_category());
+    }
+
+    /**
+     * Test that we can get the configured result text length, with a default when it is not set.
+     */
+    public function test_get_result_text_length(): void {
+        $this->resetAfterTest();
+
+        unset_config('searchresulttextlength');
+        $this->assertEquals(\core_search\manager::DISPLAY_RESULT_TEXT_LENGTH, \core_search\manager::get_result_text_length());
+        set_config('searchresulttextlength', 150);
+        $this->assertEquals(150, \core_search\manager::get_result_text_length());
+        set_config('searchresulttextlength', 0);
+        $this->assertEquals(\core_search\manager::DISPLAY_RESULT_TEXT_LENGTH, \core_search\manager::get_result_text_length());
+        set_config('searchresulttextlength', -10);
+        $this->assertEquals(\core_search\manager::DISPLAY_RESULT_TEXT_LENGTH, \core_search\manager::get_result_text_length());
+        set_config('searchresulttextlength', 'abc');
+        $this->assertEquals(\core_search\manager::DISPLAY_RESULT_TEXT_LENGTH, \core_search\manager::get_result_text_length());
+        set_config('searchresulttextlength', 9999999999);
+        $this->assertEquals(
+            \core_search\manager::DISPLAY_RESULT_TEXT_LENGTH_MAX,
+            \core_search\manager::get_result_text_length(),
+        );
     }
 
     /**

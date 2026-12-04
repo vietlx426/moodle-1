@@ -631,4 +631,59 @@ final class mock_engine_test extends \advanced_testcase {
         $this->assertTrue($status['foundcore']);
         $this->assertEquals(123, $status['indexsize']);
     }
+
+    /**
+     * Data provider for {@see test_mark_excerpt_ends}.
+     *
+     * @return array
+     */
+    public static function mark_excerpt_ends_provider(): array {
+        $excerpt = 'Week ' . engine::HIGHLIGHT_START . 'one' . engine::HIGHLIGHT_END . '.';
+        $mbexcerpt = 'Tuần ' . engine::HIGHLIGHT_START . 'một' . engine::HIGHLIGHT_END . '.';
+        return [
+            'whole text' => ['Week one.', $excerpt, $excerpt],
+            'text left out at both ends' => ['Intro. Week one. End.', $excerpt, '...' . $excerpt . '...'],
+            'text left out at the start' => ['Intro. Week one.', $excerpt, '...' . $excerpt],
+            'text left out at the end' => ['Week one. End.', $excerpt, $excerpt . '...'],
+            'whitespace around the excerpt' => ['Intro.  Week one.  End.', " $excerpt ", '...' . $excerpt . '...'],
+            'only whitespace left out' => ["  Week one.\n", " $excerpt\n", " $excerpt\n"],
+            'repeated at the start and the end' => ['Week one. Middle. Week one.', $excerpt, $excerpt],
+            'repeated, with text left out at both ends' => ['Intro. Week one. Week one. End.', $excerpt, '...' . $excerpt . '...'],
+            'multibyte text' => ['Giới thiệu. Tuần một. Kết thúc.', $mbexcerpt, '...' . $mbexcerpt . '...'],
+            'multibyte text, whole text' => ['Tuần một.', $mbexcerpt, $mbexcerpt],
+            'not in the text' => ['Week two.', $excerpt, $excerpt],
+            'empty' => ['Week one.', '', ''],
+        ];
+    }
+
+    /**
+     * Tests {@see engine::mark_excerpt_ends()} marks excerpts with '...' only where text is surely left out.
+     *
+     * @param string $text Full text of the field
+     * @param string $excerpt Highlighted excerpt
+     * @param string $expected Expected excerpt
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('mark_excerpt_ends_provider')]
+    public function test_mark_excerpt_ends(string $text, string $excerpt, string $expected): void {
+        $method = new \ReflectionMethod(engine::class, 'mark_excerpt_ends');
+        $this->assertSame($expected, $method->invoke(new engine(), $text, $excerpt));
+    }
+
+    /**
+     * Tests {@see engine::get_highlight_fragsize()} leaves room in the result text length for the excerpt ends.
+     */
+    public function test_get_highlight_fragsize(): void {
+        $method = new \ReflectionMethod(engine::class, 'get_highlight_fragsize');
+        $engine = new engine();
+
+        $this->assertSame(
+            \core_search\manager::DISPLAY_RESULT_TEXT_LENGTH - engine::EXCERPT_HEADROOM,
+            $method->invoke($engine),
+        );
+        set_config('searchresulttextlength', 100);
+        $this->assertSame(100 - engine::EXCERPT_HEADROOM, $method->invoke($engine));
+        // Never 0, which would return the whole field.
+        set_config('searchresulttextlength', 10);
+        $this->assertSame(1, $method->invoke($engine));
+    }
 }

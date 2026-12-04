@@ -1,0 +1,24 @@
+issueNumber: MDL-90815
+notes:
+  core_search:
+    - message: >-
+        The new `\core_search\manager::get_result_text_length()` method returns the number of characters of text to
+        display for each search result. It is set by the new `searchresulttextlength` admin setting, up to
+        `\core_search\manager::DISPLAY_RESULT_TEXT_LENGTH_MAX`.
+      type: added
+    - message: >-
+        The `\core_search\output\renderer::SEARCH_RESULT_TEXT_SIZE` constant has been deprecated and is no longer
+        used, so overriding it in a renderer has no effect. Use `\core_search\manager::get_result_text_length()`
+        instead, which returns the `searchresulttextlength` admin setting.
+      type: deprecated
+  search_solr:
+    - message: >-
+        The Solr engine now sizes the highlighting fragments of the text fields other than the title (`content`,
+        `description1` and `description2`) to fit in the `searchresulttextlength` setting, instead of using the fixed
+        `FRAG_SIZE` constant, which is now only used for the title. The new
+        `get_highlight_fragsize()` method returns the setting less the new `EXCERPT_HEADROOM` constant. Highlighted
+        passages are broken on words (`hl.bs.type=WORD`, `hl.fragsizeIsMinimum=false`), and an excerpt that is only
+        part of the text starts and/or ends with `...`. Engines that extend `\search_solr\engine` and build their own
+        excerpts can override `get_highlight_fragsize()` and `mark_excerpt_ends()`, and set the highlighting
+        parameters again in `set_query()`.
+      type: changed
