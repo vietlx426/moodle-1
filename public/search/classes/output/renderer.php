@@ -43,8 +43,13 @@ class renderer extends \plugin_renderer_base {
     /**
      * @var int Max number chars to display of a text value
      */
-
-    const SEARCH_RESULT_TEXT_SIZE = 500;
+    #[\core\attribute\deprecated(
+        '\core_search\manager::get_result_text_length()',
+        since: '6.0',
+        reason: 'The length is set by the searchresulttextlength admin setting.',
+        mdl: 'MDL-90815',
+    )]
+    const SEARCH_RESULT_TEXT_SIZE = \core_search\manager::DISPLAY_RESULT_TEXT_LENGTH_DEFAULT;
 
     /**
      * Renders search results.
@@ -122,10 +127,11 @@ class renderer extends \plugin_renderer_base {
         $docdata = $doc->export_for_template($this);
 
         // Limit text fields size.
+        $textsize = \core_search\manager::get_result_text_length();
         $docdata['title'] = shorten_text($docdata['title'], static::SEARCH_RESULT_STRING_SIZE, true);
-        $docdata['content'] = $docdata['content'] ? shorten_text($docdata['content'], static::SEARCH_RESULT_TEXT_SIZE, true) : '';
-        $docdata['description1'] = $docdata['description1'] ? shorten_text($docdata['description1'], static::SEARCH_RESULT_TEXT_SIZE, true) : '';
-        $docdata['description2'] = $docdata['description2'] ? shorten_text($docdata['description2'], static::SEARCH_RESULT_TEXT_SIZE, true) : '';
+        $docdata['content'] = $docdata['content'] ? shorten_text($docdata['content'], $textsize, true) : '';
+        $docdata['description1'] = $docdata['description1'] ? shorten_text($docdata['description1'], $textsize, true) : '';
+        $docdata['description2'] = $docdata['description2'] ? shorten_text($docdata['description2'], $textsize, true) : '';
 
         return $this->output->render_from_template('core_search/result', $docdata);
     }

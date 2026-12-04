@@ -73,6 +73,16 @@ class manager {
     const DISPLAY_RESULTS_PER_PAGE = 10;
 
     /**
+     * @var int Default number of characters of text displayed for each result.
+     */
+    public const DISPLAY_RESULT_TEXT_LENGTH_DEFAULT = 500;
+
+    /**
+     * @var int Maximum number of characters of text displayed for each result.
+     */
+    public const DISPLAY_RESULT_TEXT_LENGTH_MAX = 9999;
+
+    /**
      * @var int The id to be placed in owneruserid when there is no owner.
      */
     const NO_OWNER_ID = 0;
@@ -1883,6 +1893,22 @@ class manager {
         }
 
         return $default;
+    }
+
+    /**
+     * Returns the number of characters of text to display for each search result.
+     *
+     * Search engines that build excerpts with highlighting should use this to size them.
+     *
+     * @return int
+     */
+    public static function get_result_text_length(): int {
+        $length = (int) get_config('core', 'searchresulttextlength');
+        if ($length <= 0) {
+            return self::DISPLAY_RESULT_TEXT_LENGTH_DEFAULT;
+        }
+        // Search engines may not accept larger values, such as Solr for its 32-bit hl.fragsize.
+        return min($length, self::DISPLAY_RESULT_TEXT_LENGTH_MAX);
     }
 
     /**

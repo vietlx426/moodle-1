@@ -677,6 +677,14 @@ if ($hassiteconfig) {
         new lang_string('searchhideallcategory', 'admin'),
         new lang_string('searchhideallcategory_desc', 'admin'),
         0));
+    $temp->add(new admin_setting_configtext(
+        'searchresulttextlength',
+        new lang_string('searchresulttextlength', 'admin'),
+        new lang_string('searchresulttextlength_desc', 'admin'),
+        \core_search\manager::DISPLAY_RESULT_TEXT_LENGTH_DEFAULT,
+        '/^[1-9][0-9]{0,3}$/',
+        5,
+    ));
 
     // Top result options.
     $temp->add(new admin_setting_heading('searchtopresults', new lang_string('searchtopresults', 'admin'), ''));

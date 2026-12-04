@@ -45,6 +45,9 @@ require_once($CFG->dirroot . '/search/engine/solr/tests/fixtures/testable_engine
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\search_solr\check\connection::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\search_solr\engine::class, 'set_query')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\search_solr\engine::class, 'get_highlight_fragsize')]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\search_solr\engine::class, 'mark_excerpt_ends')]
 #[\PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses]
 final class engine_test extends \advanced_testcase {
     /**
@@ -413,12 +416,80 @@ final class engine_test extends \advanced_testcase {
 
         $regex = '|'.\search_solr\engine::HIGHLIGHT_START.'message'.\search_solr\engine::HIGHLIGHT_END.'|';
         $this->assertMatchesRegularExpression($regex, $result->get('content'));
+        // The whole text fits in the excerpt, so nothing is marked as left out.
+        $this->assertStringNotContainsString('...', $result->get('content'));
 
         $searchrenderer = $PAGE->get_renderer('core_search');
         $exported = $result->export_for_template($searchrenderer);
 
         $regex = '|<span class="highlight">message</span>|';
         $this->assertMatchesRegularExpression($regex, $exported['content']);
+    }
+
+    /**
+     * Data provider for test_highlight_excerpt_length.
+     *
+     * @return array
+     */
+    public static function highlight_excerpt_length_provider(): array {
+        $sentence = 'The module website has study materials and a planner for each week. ';
+        $line = "Module website study materials planner week\n";
+        return [
+            'sentences' => [
+                str_repeat($sentence, 40) . 'Read the assessment guide. ' . str_repeat($sentence, 40),
+                true,
+                true,
+            ],
+            'lines without punctuation' => [
+                str_repeat($line, 60) . "Assessment guide\n" . str_repeat($line, 60),
+                true,
+                true,
+            ],
+            'match is the first word' => [
+                'Assessment guide. ' . str_repeat($sentence, 80),
+                false,
+                true,
+            ],
+            'match is the last word' => [
+                str_repeat($sentence, 80) . 'Read the assessment',
+                true,
+                false,
+            ],
+        ];
+    }
+
+    /**
+     * Excerpts fit in the result text length and keep the match, wherever it is in the text.
+     *
+     * @param string $content Indexed content
+     * @param bool $leftoutstart Whether text before the excerpt is left out
+     * @param bool $leftoutend Whether text after the excerpt is left out
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('highlight_excerpt_length_provider')]
+    public function test_highlight_excerpt_length(string $content, bool $leftoutstart, bool $leftoutend): void {
+        global $PAGE;
+
+        set_config('searchresulttextlength', 100);
+        $this->generator->create_record((object) ['content' => $content]);
+        $this->search->index();
+
+        $results = $this->search->search((object) ['q' => 'assessment']);
+        $this->assertCount(1, $results);
+        $result = reset($results);
+
+        $excerpt = $result->get('content');
+        $this->assertMatchesRegularExpression(
+            '|' . \search_solr\engine::HIGHLIGHT_START . 'assessment' . \search_solr\engine::HIGHLIGHT_END . '|i',
+            $excerpt,
+        );
+        $this->assertSame($leftoutstart, str_starts_with($excerpt, '...'));
+        $this->assertSame($leftoutend, str_ends_with($excerpt, '...'));
+        // The excerpt fits, so the renderer does not shorten it and the match is kept.
+        $plain = str_replace([\search_solr\engine::HIGHLIGHT_START, \search_solr\engine::HIGHLIGHT_END], '', $excerpt);
+        $this->assertLessThanOrEqual(100, \core_text::strlen($plain));
+
+        $html = $PAGE->get_renderer('core_search')->render_result($result);
+        $this->assertMatchesRegularExpression('|<span class="highlight">assessment</span>|i', $html);
     }
 
     public function test_export_file_for_engine(): void {
