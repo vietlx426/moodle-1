@@ -51,9 +51,16 @@ class engine extends \core_search\engine {
     const QUERY_SIZE = 120;
 
     /**
-     * Highlighting fragsize. Slightly larger than output size (500) to allow for ... appending.
+     * Highlighting fragsize for the title, which is shortened to
+     * \core_search\output\renderer::SEARCH_RESULT_STRING_SIZE characters when displayed.
      */
     const FRAG_SIZE = 510;
+
+    /**
+     * Characters of the result text length not requested as highlighting fragsize: room for the '...' added at both
+     * ends of an excerpt, and for passages that end on a word boundary past the fragsize.
+     */
+    const EXCERPT_HEADROOM = 26;
 
     /**
      * Marker for the start of a highlight.
@@ -405,7 +412,14 @@ class engine extends \core_search\engine {
         foreach ($this->highlightfields as $field) {
             $query->addHighlightField($field);
         }
-        $query->setHighlightFragsize(static::FRAG_SIZE);
+        // Size the excerpts to fit in the displayed length, so Solr picks the part of the text with the matches and the
+        // renderer does not cut them again, which can drop the highlighted terms. Break on words: the default sentence
+        // breaking returns the whole field when the text has no sentence punctuation, such as lists. Passages must
+        // be close to the fragsize, not at least as long (the default in Solr 8.5 to 8.11).
+        $query->setHighlightFragsize($this->get_highlight_fragsize());
+        $query->setHighlightFragsize(static::FRAG_SIZE, 'title');
+        $query->setParam('hl.bs.type', 'WORD');
+        $query->setParam('hl.fragsizeIsMinimum', 'false');
         $query->setHighlightSimplePre(self::HIGHLIGHT_START);
         $query->setHighlightSimplePost(self::HIGHLIGHT_END);
         $query->setHighlightMergeContiguous(true);
@@ -414,6 +428,16 @@ class engine extends \core_search\engine {
 
         // A reasonable max.
         $query->setRows(static::QUERY_SIZE);
+    }
+
+    /**
+     * Returns the highlighting fragsize of the text fields, so excerpts fit in the result text length.
+     *
+     * @return int
+     */
+    protected function get_highlight_fragsize(): int {
+        // A fragsize of 0 would return the whole field.
+        return max(1, \core_search\manager::get_result_text_length() - static::EXCERPT_HEADROOM);
     }
 
     /**
@@ -479,10 +503,39 @@ class engine extends \core_search\engine {
 
                 if (!empty($highlighteddoc->$field)) {
                     // Replace by the highlighted result.
-                    $doc->$field = reset($highlighteddoc->$field);
+                    $doc->$field = $this->mark_excerpt_ends($doc->$field, reset($highlighteddoc->$field));
                 }
             }
         }
+    }
+
+    /**
+     * Adds '...' to the start and end of a highlighted excerpt where it is only part of the field text.
+     *
+     * Solr does not return the position of the excerpt, so it is found in the text. When the excerpt occurs more than
+     * once, an end is only marked when text is left out there for every occurrence.
+     *
+     * @param string $text Full text of the field, as stored
+     * @param string $excerpt Highlighted excerpt of the field returned by Solr
+     * @return string The excerpt, with '...' where text was left out
+     */
+    protected function mark_excerpt_ends(string $text, string $excerpt): string {
+        $plain = str_replace([self::HIGHLIGHT_START, self::HIGHLIGHT_END], '', $excerpt);
+        if ($plain === '') {
+            return $excerpt;
+        }
+        $first = strpos($text, $plain);
+        if ($first === false) {
+            return $excerpt;
+        }
+        $last = strrpos($text, $plain);
+        if (trim(substr($text, 0, $first)) !== '') {
+            $excerpt = '...' . ltrim($excerpt);
+        }
+        if (trim(substr($text, $last + strlen($plain))) !== '') {
+            $excerpt = rtrim($excerpt) . '...';
+        }
+        return $excerpt;
     }
 
     /**
