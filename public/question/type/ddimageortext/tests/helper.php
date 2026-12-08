@@ -34,7 +34,7 @@ defined('MOODLE_INTERNAL') || die();
  */
 class qtype_ddimageortext_test_helper extends question_test_helper {
     public function get_test_questions() {
-        return ['fox', 'maths', 'xsection', 'mixedlang', 'mathjax'];
+        return ['fox', 'maths', 'xsection', 'mixedlang', 'mathjax', 'xsectionunlimited'];
     }
 
     /**
@@ -287,6 +287,21 @@ class qtype_ddimageortext_test_helper extends question_test_helper {
         $fromform->hintshownumcorrect = array(1, 1, 1, 1);
 
         $fromform->status = \core_question\local\bank\question_version_status::QUESTION_STATUS_READY;
+
+        return $fromform;
+    }
+
+    /**
+     * Get the form data for the geography cross-section question, with all drag items set to unlimited.
+     *
+     * @return stdClass data to create a ddimageortext question.
+     */
+    public function get_ddimageortext_question_form_data_xsectionunlimited(): stdClass {
+        $fromform = $this->get_ddimageortext_question_form_data_xsection();
+        $fromform->name = 'Geography cross-section with unlimited drag items';
+        foreach ($fromform->drags as $key => $drag) {
+            $fromform->drags[$key]['infinite'] = '1';
+        }
 
         return $fromform;
     }

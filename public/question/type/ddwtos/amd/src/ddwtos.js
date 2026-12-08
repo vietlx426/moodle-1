@@ -716,6 +716,15 @@ define([
     };
 
     /**
+     * Whether this question is being displayed read-only.
+     *
+     * @returns {boolean} true if the question is read-only.
+     */
+    DragDropToTextQuestion.prototype.isReadOnly = function() {
+        return this.getRoot().hasClass('qtype_ddwtos-readonly');
+    };
+
+    /**
      * Get drag home for a given choice.
      *
      * @param {int} group the group.
@@ -957,8 +966,12 @@ define([
          * @param {Event} e the DOM event.
          */
         handleDragStart: function(e) {
-            e.preventDefault();
             var question = questionManager.getQuestionForEvent(e);
+            // Cloned drags may have handlers attached even when the question is read-only.
+            if (question && question.isReadOnly()) {
+                return;
+            }
+            e.preventDefault();
             if (question) {
                 question.handleDragStart(e);
             }

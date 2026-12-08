@@ -289,6 +289,15 @@ define([
     };
 
     /**
+     * Whether this question is being displayed read-only.
+     *
+     * @returns {boolean} true if the question is read-only.
+     */
+    DragDropMarkersQuestion.prototype.isReadOnly = function() {
+        return this.getRoot().hasClass('qtype_ddmarker-readonly');
+    };
+
+    /**
      * Get the img that is the background image.
      * @returns {jQuery} containing that img.
      */
@@ -973,8 +982,12 @@ define([
          * @param {Event} e the DOM event.
          */
         handleDragStart: function(e) {
-            e.preventDefault();
             var question = questionManager.getQuestionForEvent(e);
+            // Cloned markers may have handlers attached even when the question is read-only.
+            if (question && question.isReadOnly()) {
+                return;
+            }
+            e.preventDefault();
             if (question) {
                 question.handleDragStart(e);
             }
@@ -986,7 +999,7 @@ define([
          */
         handleKeyPress: function(e) {
             var question = questionManager.getQuestionForEvent(e);
-            if (question) {
+            if (question && !question.isReadOnly()) {
                 question.handleKeyPress(e);
             }
         },
