@@ -56,6 +56,16 @@ class behat_qtype_ddimageortext extends behat_base {
     }
 
     /**
+     * Get the xpath for the drag item currently placed in a given drop box.
+     * @param int $placenumber the number of the drop box.
+     * @return string the xpath expression.
+     */
+    protected function placed_drag_xpath(int $placenumber): string {
+        return '//div[contains(concat(" ", @class, " "), " draghome ") and ' .
+                'contains(concat(" ", @class, " "), " inplace' . $placenumber . ' ")]';
+    }
+
+    /**
      * Drag the drag item with the given text to the given space.
      *
      * @param string $dragitem the text of the item to drag.
@@ -67,6 +77,27 @@ class behat_qtype_ddimageortext extends behat_base {
         $generalcontext = behat_context_helper::get('behat_general');
         $generalcontext->i_drag_and_i_drop_it_in($this->drag_xpath($dragitem),
                 'xpath_element', $this->drop_xpath($placenumber), 'xpath_element');
+    }
+
+    /**
+     * Drag the item placed in one drop box onto the item placed in another drop box.
+     *
+     * @param int $fromplace the number of the drop box containing the item to drag.
+     * @param int $toplace the number of the drop box containing the item to drop onto.
+     *
+     * @Given /^I drag the item in place "(\d+)" to the item in place "(\d+)" in the drag and drop onto image question$/
+     */
+    public function i_drag_the_item_in_place_to_the_item_in_place_in_the_drag_and_drop_onto_image_question(
+        int $fromplace,
+        int $toplace,
+    ): void {
+        $generalcontext = behat_context_helper::get('behat_general');
+        $generalcontext->i_drag_and_i_drop_it_in(
+            $this->placed_drag_xpath($fromplace),
+            'xpath_element',
+            $this->placed_drag_xpath($toplace),
+            'xpath_element',
+        );
     }
 
     /**

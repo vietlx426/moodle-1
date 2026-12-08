@@ -72,3 +72,20 @@ Feature: Preview a drag-drop marker question
     And I press "Submit and finish"
     And ".filter_mathjaxloader_equation" "css_element" should exist in the ".droparea" "css_element"
     And ".markertexts .markertext .MathJax" "css_element" should not exist in the ".droparea" "css_element"
+
+  @javascript
+  Scenario: Markers cannot be dragged while the question is read-only
+    Given I am on the "Drag markers" "core_question > preview" page logged in as teacher
+    And I set the following fields to these values:
+      | How questions behave | Interactive with multiple tries |
+    And I press "Save preview options and start again"
+    # The whole map must be inside the viewport, otherwise the drag targets fall outside it.
+    And I change window size to "large"
+    And I drag "OU" to "144,84" in the drag and drop markers question
+    And I drag "Railway station" to "195,180" in the drag and drop markers question
+    And I press "Check"
+    And I should see "Parts, but only parts, of your response are correct."
+    And "Try again" "button" should exist
+    When I drag "Railway station" to "267,302" in the drag and drop markers question
+    Then "(//div[contains(concat(' ', @class, ' '), ' droparea ')]//span[contains(concat(' ', @class, ' '), ' marker ') and contains(concat(' ', @class, ' '), ' choice2 ')])[1]" "xpath_element" should exist
+    And "(//div[contains(concat(' ', @class, ' '), ' droparea ')]//span[contains(concat(' ', @class, ' '), ' marker ') and contains(concat(' ', @class, ' '), ' choice2 ')])[2]" "xpath_element" should not exist

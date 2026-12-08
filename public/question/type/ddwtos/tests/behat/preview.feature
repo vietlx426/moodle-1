@@ -81,6 +81,22 @@ Feature: Preview a drag-drop into text question
     And I should see "Option3" in the home area of drag and drop into text question
 
   @javascript
+  Scenario: Placed infinite drag items cannot be moved while the question is read-only
+    Given I am on the "Drag to text infinite" "core_question > preview" page logged in as teacher
+    And I set the following fields to these values:
+      | How questions behave | Interactive with multiple tries |
+    And I press "Save preview options and start again"
+    # Use "Option1" twice, so that space 2 holds a clone of the infinite drag item.
+    And I drag "Option1" to space "1" in the drag and drop into text question
+    And I drag "Option1" to space "2" in the drag and drop into text question
+    And I drag "Option3" to space "3" in the drag and drop into text question
+    And I press "Check"
+    And I should see "Parts, but only parts, of your response are correct."
+    When I drag placed drag "2" to placed drag "3" in the drag and drop into text question
+    Then "//span[contains(concat(' ', @class, ' '), ' inplace2 ') and contains(., 'Option1')]" "xpath_element" should exist
+    And "//span[contains(concat(' ', @class, ' '), ' inplace3 ') and contains(., 'Option3')]" "xpath_element" should exist
+
+  @javascript
   Scenario: Preview a drag-drop into text question with mathjax question.
     Given the "mathjaxloader" filter is "on"
     And the "mathjaxloader" filter applies to "content and headings"
