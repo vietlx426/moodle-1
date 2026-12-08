@@ -18,9 +18,10 @@ Feature: Preview a drag-drop onto image question
       | contextlevel | reference | name           |
       | Course       | C1        | Test questions |
     And the following "questions" exist:
-      | questioncategory | qtype         | name                     | template |
-      | Test questions   | ddimageortext | Drag onto image          | xsection |
-      | Test questions   | ddimageortext | Drag to mathjax equation | mathjax  |
+      | questioncategory | qtype         | name                     | template          |
+      | Test questions   | ddimageortext | Drag onto image          | xsection          |
+      | Test questions   | ddimageortext | Drag to mathjax equation | mathjax           |
+      | Test questions   | ddimageortext | Drag onto image infinite | xsectionunlimited |
 
   @javascript @_bug_phantomjs
   Scenario: Preview a question using the mouse.
@@ -63,3 +64,29 @@ Feature: Preview a drag-drop onto image question
     And I press "Fill in correct responses"
     When I press "Submit and finish"
     Then ".filter_mathjaxloader_equation" "css_element" should exist in the ".draghome" "css_element"
+
+  @javascript
+  Scenario: Placed unlimited drag items cannot be moved while the question is read-only
+    Given I am on the "Drag onto image infinite" "core_question > preview" page logged in as teacher
+    And I set the following fields to these values:
+      | How questions behave | Interactive with multiple tries |
+    And I press "Save preview options and start again"
+    # With unlimited drag items, typing N spaces on a place selects choice N. Choice 1 ("islandarc") is
+    # used three times, so that places 2 and 7 hold clones of the unlimited drag item.
+    And I type " " on place "1" in the drag and drop onto image question
+    And I type " " on place "2" in the drag and drop onto image question
+    And I type "     " on place "3" in the drag and drop onto image question
+    And I type "   " on place "4" in the drag and drop onto image question
+    And I type "      " on place "5" in the drag and drop onto image question
+    And I type "    " on place "6" in the drag and drop onto image question
+    And I type " " on place "7" in the drag and drop onto image question
+    And I type "  " on place "8" in the drag and drop onto image question
+    And I press "Check"
+    And I should see "Parts, but only parts, of your response are correct."
+    And "Try again" "button" should exist
+    When I drag the item in place "2" to the item in place "3" in the drag and drop onto image question
+    And I drag the item in place "7" to the item in place "8" in the drag and drop onto image question
+    Then "//div[contains(concat(' ', @class, ' '), ' inplace2 ') and contains(., 'islandarc')]" "xpath_element" should exist
+    And "//div[contains(concat(' ', @class, ' '), ' inplace3 ') and contains(., 'oceantrench')]" "xpath_element" should exist
+    And "//div[contains(concat(' ', @class, ' '), ' inplace7 ') and contains(., 'islandarc')]" "xpath_element" should exist
+    And "//div[contains(concat(' ', @class, ' '), ' inplace8 ') and contains(., 'mid-oceanridge')]" "xpath_element" should exist

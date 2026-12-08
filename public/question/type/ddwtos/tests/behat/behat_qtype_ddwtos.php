@@ -93,6 +93,27 @@ class behat_qtype_ddwtos extends behat_base {
     }
 
     /**
+     * Drag the placed drag in one space onto the placed drag in another space.
+     *
+     * @param int $fromnumber the number of the space containing the placed drag to move.
+     * @param int $tonumber the number of the space containing the placed drag to drop onto.
+     *
+     * @Given /^I drag placed drag "(\d+)" to placed drag "(\d+)" in the drag and drop into text question$/
+     */
+    public function i_drag_placed_drag_to_placed_drag_in_the_drag_and_drop_into_text_question(
+        int $fromnumber,
+        int $tonumber,
+    ): void {
+        $generalcontext = behat_context_helper::get('behat_general');
+        $generalcontext->i_drag_and_i_drop_it_in(
+            $this->inplace_xpath($fromnumber),
+            'xpath_element',
+            $this->inplace_xpath($tonumber),
+            'xpath_element',
+        );
+    }
+
+    /**
      * Type some characters while focussed on a given space.
      *
      * @param string $keys the characters to type.
